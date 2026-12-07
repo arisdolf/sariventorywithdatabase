@@ -4,6 +4,7 @@ import SearchSelect from '../components/SearchSelect'
 import { PageSkeleton } from '../components/Skeleton'
 import { api } from '../services/api'
 import { peso } from '../utils/format'
+import FilterModal from '../components/FilterModal'
 
 const STEPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]
 const GROUPS = [['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly'], ['yearly', 'Yearly']]
@@ -48,7 +49,15 @@ export default function Analytics({ toast, embedded, setView }) {
   const [to, setTo] = useState(ym(now))
   const [data, setData] = useState(null)
   const [busy, setBusy] = useState(false)
-
+  const [filters, setFilters] = useState({})
+  const [showFilter, setShowFilter] = useState(false)
+  const [dateRange, setDateRange] = useState({ from: '', to: '' })
+  const filterQS = Object.entries(filters)
+    .filter(([, a]) => a.length)
+    .map(([k, a]) => `&${k}=${encodeURIComponent(a.join(','))}`)
+    .join('')
+    + (dateRange.from ? `&day_from=${dateRange.from}` : '')
+    + (dateRange.to ? `&day_to=${dateRange.to}` : '')
   const custom = mode === 'custom'
   const months = spanMonths(from, to)
   const rangeOk = months >= 1 && months <= MAX_MONTHS
@@ -60,19 +69,21 @@ export default function Analytics({ toast, embedded, setView }) {
 
   useEffect(() => {
     if (custom && !rangeOk) return
-    const url = custom
+    const url = (custom
       ? `/analytics?group=${gEff}&from=${from}-01&to=${to}-${lastDay(to)}`
-      : `/analytics?group=${g}&unit=${unit}&n=${n}`
+      : `/analytics?group=${g}&unit=${unit}&n=${n}`) + filterQS
     setBusy(true)
     api(url)
       .then(setData)
       .catch(e => toast(e.message))
       .finally(() => setBusy(false))
-  }, [mode, g, unit, n, from, to])
+  }, [mode, g, unit, n, from, to, filterQS])
 
   if (!data) return <PageSkeleton page="analytics" />
 
   const { meta = {}, series, totals } = data
+  const sections = meta.filters || []   // [{ key, title, options: [[value, label], ...] }]
+  const activeCount = Object.values(filters).reduce((n, a) => n + a.length, 0) + (dateRange.from || dateRange.to ? 1 : 0)
   const maxN = unit === 'years' ? meta.age_years : Math.max(1, meta.age_months)
   const steps = STEPS.filter(s => s <= maxN)
   const groups = GROUPS.filter(([k]) => custom ? customOk(k, months) : groupOk(k, unit, n, meta))
@@ -112,37 +123,19 @@ export default function Analytics({ toast, embedded, setView }) {
       </>}
 
       <div className="bar">
-        <div className="seg" style={{ margin: 0 }}>
-          <button type="button" className={!custom ? 'on' : ''} onClick={goQuick}>Quick</button>
-          <button type="button" className={custom ? 'on' : ''} onClick={() => setMode('custom')}>Custom</button>
-        </div>
-        <div className="seg" style={{ margin: 0 }}>
-          {groups.map(([k, l]) => (
-            <button key={k} type="button" className={gEff === k ? 'on' : ''} onClick={() => setG(k)}>{l}</button>
-          ))}
-        </div>
-
-        {!custom && <>
-          <SearchSelect label="Date range" value={n} onChange={value => setRange(unit, +value)}
-            options={steps.map(s => [s, `Last ${s} ${unit === 'years' ? (s === 1 ? 'year' : 'years') : (s === 1 ? 'month' : 'months')}`])} />
-          {canYears && (
-            <div className="seg" style={{ margin: 0 }}>
-              <button type="button" className={unit === 'months' ? 'on' : ''} onClick={() => setRange('months', 1)}>Months</button>
-              <button type="button" className={unit === 'years' ? 'on' : ''} onClick={() => setRange('years', 1)}>Years</button>
-            </div>
-          )}
-        </>}
-      </div>
-
-      {custom && (
-        <div className="bar" style={{ alignItems: 'center' }}>
-          <span style={{ color: 'var(--mute)' }}>From</span>
-          <MonthPick value={from} onChange={pickFrom} />
-          <span style={{ color: 'var(--mute)' }}>to</span>
-          <MonthPick value={to} onChange={pickTo} />
-        </div>
+  {sections.length > 0 && (
+    <button type="button" className="btn ghost" onClick={() => setShowFilter(true)}>
+      Filters
+      {activeCount > 0 && (
+        <span style={{ marginLeft: 6, background: 'var(--accent, #2563eb)', color: '#fff', borderRadius: 999, padding: '0 7px', fontSize: 12 }}>
+          {activeCount}
+        </span>
       )}
-      {custom && !rangeOk && <p className="auth-err" style={{ marginTop: 0 }}>Please pick a range of 5 years or less.</p>}
+    </button>
+  )}
+</div>
+
+    
 
       {(!custom || rangeOk) && (
         <div style={{ opacity: busy ? 0.5 : 1, transition: 'opacity .15s' }}>
@@ -192,6 +185,18 @@ export default function Analytics({ toast, embedded, setView }) {
             </table></div>
           </> : <Empty>No sales in this period yet.</Empty>}
         </div>
+      )}
+      {showFilter && (
+        <FilterModal
+          title="Filter analytics"
+          sections={sections}
+          value={filters}
+          onChange={setFilters}
+          dateValue={dateRange}
+          onDateChange={setDateRange}
+          onClose={() => setShowFilter(false)}
+          label={`Show ${totals.orders} order${totals.orders === 1 ? '' : 's'}`}
+        />
       )}
     </>
   )

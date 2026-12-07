@@ -2,9 +2,17 @@ import { useState } from 'react'
 import Empty from '../components/Empty'
 import StatusPill from '../components/StatusPill'
 import { api } from '../services/api'
-import SearchSelect from '../components/SearchSelect'
+import FilterModal from '../components/FilterModal'
 
 const SOON = 30 // days
+const kindOf = p => p.is_homemade ? 'homemade' : p.is_repacked ? 'repacked' : 'regular'
+const TYPES = [['regular', 'Regular'], ['repacked', 'Repacked goods'], ['homemade', 'Homemade']]
+const STATUSES = [['low', 'Low stock'], ['out', 'Out of stock'], ['soon', `Expiring in ${SOON} days`], ['expired', 'Has expired stock']]
+const hasStatus = (s, p, soon, expired) =>
+  s === 'low' ? p.qty > 0 && p.qty <= (p.low_stock ?? 10)
+    : s === 'out' ? p.qty <= 0
+      : s === 'soon' ? soon
+        : expired
 const dayDiff = e => Math.round((new Date(e + 'T00:00') - new Date(new Date().toLocaleDateString('en-CA') + 'T00:00')) / 864e5)
 const fmt = e => new Date(e + 'T00:00').toLocaleDateString('en-PH', { dateStyle: 'medium' })
 const packText = b => b.pack === 'box' ? `${b.boxes} box${b.boxes === 1 ? '' : 'es'} × ${b.per_box} pcs` : 'By piece'
@@ -21,8 +29,10 @@ function Expiry({ e }) {
 
 export default function Inventory({ D, run, setModal }) {
   const [q, setQ] = useState('')
-  const [cat, setCat] = useState('')
-  const [status, setStatus] = useState('')
+  const [f, setF] = useState({ cat: [], type: [], status: [] })
+  const [showFilter, setShowFilter] = useState(false)
+  const nFilters = f.cat.length + f.type.length + f.status.length
+
   const [open, setOpen] = useState({})
   const cats = D.categories || []
 
@@ -36,12 +46,9 @@ export default function Inventory({ D, run, setModal }) {
     return { p, bs, expired: ds.some(d => d < 0), soon: ds.some(d => d >= 0 && d <= SOON) }
   }).filter(({ p, bs, expired, soon }) =>
     (!needle || (p.name + ' ' + (p.code || '')).toLowerCase().includes(needle) || bs.some(b => (b.code || '').toLowerCase().includes(needle))) &&
-    (cat === '' || (cat === '__none' ? !p.cat : p.cat === cat)) &&
-    (status === '' ||
-      (status === 'low' && p.qty > 0 && p.qty <= (p.low_stock ?? 10)) ||
-      (status === 'out' && p.qty <= 0) ||
-      (status === 'soon' && soon) ||
-      (status === 'expired' && expired))
+    (!f.cat.length || f.cat.includes(p.cat || '__none')) &&
+    (!f.type.length || f.type.includes(kindOf(p))) &&
+    (!f.status.length || f.status.some(s => hasStatus(s, p, soon, expired)))
   )
   const groups = [...cats.map(c => c.name), ''].map(n => [n, rows.filter(r => (r.p.cat || '') === n)]).filter(([, l]) => l.length)
 
@@ -51,11 +58,13 @@ export default function Inventory({ D, run, setModal }) {
     title: p ? 'Add stock · ' + p.name : 'Receive stock',
     fields: [
       ...(p ? [] : [{ n: 'pid', l: 'Product', opts, search: 1, ph: 'Search product…' }]),
-      { n: 'pack', l: 'How is it received?', opts: [['piece', 'By piece'], ['box', 'By box']] },
-      { n: 'qty', t: 'number', v: 1, req: 1,
+      { n: 'pack', l: 'How is it received?', v: 'piece', opts: [['piece', 'By piece'], ['box', 'By box']] },
+      {
+        n: 'qty', t: 'number', v: 1, req: 1,
         l: v => v.pack === 'box'
           ? 'Number of boxes' + (+v.qty > 0 && +v.per_box > 0 ? ` (= ${v.qty * v.per_box} pieces)` : '')
-          : 'Number of pieces' },
+          : 'Number of pieces'
+      },
       { n: 'per_box', l: 'Pieces in each box', t: 'number', req: 1, show: v => v.pack === 'box' },
       { n: 'batch_code', l: 'Batch / barcode number (optional)' },
       { n: 'expiry', l: 'Expiry date (leave blank if none)', t: 'date' },
@@ -81,8 +90,10 @@ export default function Inventory({ D, run, setModal }) {
     title: 'Remove from batch · ' + p.name,
     fields: [
       { n: 'qty', l: `Pieces to remove (max ${b.qty})`, t: 'number', v: b.qty, req: 1 },
-      { n: 'reason', l: 'Reason', v: b.expiry && dayDiff(b.expiry) < 0 ? 'expired' : 'damaged',
-        opts: [['expired', 'Expired'], ['damaged', 'Damaged'], ['lost', 'Lost'], ['other', 'Other']] },
+      {
+        n: 'reason', l: 'Reason', v: b.expiry && dayDiff(b.expiry) < 0 ? 'expired' : 'damaged',
+        opts: [['expired', 'Expired'], ['damaged', 'Damaged'], ['lost', 'Lost'], ['other', 'Other']]
+      },
       { n: 'rem', l: 'Remarks (optional)' },
     ],
     save: v => run(() => api('/stock/remove', 'POST', { product_id: p.id, batch_id: b.id, qty: +v.qty, reason: v.reason, remarks: v.rem }), 'Stock removed'),
@@ -91,12 +102,15 @@ export default function Inventory({ D, run, setModal }) {
   return (
     <>
       <h1>Inventory</h1><p className="sub">Receive stock in batches and keep track of expiry dates.</p>
+      {showFilter && <FilterModal count={rows.length} value={f} onChange={setF} onClose={() => setShowFilter(false)}
+        sections={[
+          { key: 'cat', title: 'Category', options: [...cats.map(c => [c.name, c.name]), ['__none', 'No category']] },
+          { key: 'type', title: 'Type of product', options: TYPES },
+          { key: 'status', title: 'Stock status', options: STATUSES },
+        ]} />}
       <div className="bar">
         <input placeholder="Search product, barcode or batch number" value={q} onChange={e => setQ(e.target.value)} style={{ flex: 1, minWidth: 160 }} />
-        <SearchSelect className="bar-select" label="Filter by category" value={cat} onChange={setCat}
-          options={[['', 'All categories'], ...cats.map(c => [c.name, c.name]), ['__none', 'No category']]} />
-        <SearchSelect className="bar-select" label="Filter by status" value={status} onChange={setStatus}
-          options={[['', 'All stock'], ['low', 'Low stock'], ['out', 'Out of stock'], ['soon', `Expiring in ${SOON} days`], ['expired', 'Has expired stock']]} />
+        <button className="btn ghost" onClick={() => setShowFilter(true)}>Filter products{nFilters ? ` (${nFilters})` : ''}</button>
         <button className="btn" onClick={() => receive()}>Receive stock</button>
       </div>
 

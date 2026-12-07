@@ -3,13 +3,20 @@ import Empty from '../components/Empty'
 import StatusPill from '../components/StatusPill'
 import Categories from '../components/Categories'
 import HomemadeProduct from './HomemadeProduct'
+import FilterModal from '../components/FilterModal'
 import { api } from '../services/api'
 import { peso, UNITS, isMass, unitLabel, BASE, r2, nice } from '../utils/format'
 import { useConfirm } from '../components/Confirm'
 import SearchSelect from '../components/SearchSelect'
 
+const MARKUP = 0.3 // minimum profit on top of cost (30%) — change to taste
+const minPrice = c => Math.ceil(+(c * (1 + MARKUP) * 100).toFixed(6)) / 100
+
 const soldText = p => p.sold_by === 'pack' ? `Pack of ${p.pack_qty} pcs`
   : p.sold_by === 'box' ? `Box of ${p.pack_qty} ${p.box_contains === 'pack' ? 'packs' : 'pcs'}` : ''
+
+const kindOf = p => p.is_homemade ? 'homemade' : p.is_repacked ? 'repacked' : 'regular'
+const TYPES = [['regular', 'Regular'], ['repacked', 'Repacked goods'], ['homemade', 'Homemade']]
 
 // Works out cost, size and minimum price of one repack from the bulk details
 const repack = v => {
@@ -21,77 +28,90 @@ const repack = v => {
 
 export default function Products({ D, run, setModal, user }) {
   const ask = useConfirm()
-  const [tab, setTab] = useState('list')
+ const [tab, setTab] = useState('list')
+const [menu, setMenu] = useState(false)
+
   const [q, setQ] = useState('')
-  const [cat, setCat] = useState('')
+const [f, setF] = useState({ cat: [], type: [] })
+const [showFilter, setShowFilter] = useState(false)
+const nFilters = f.cat.length + f.type.length
   const [showCats, setShowCats] = useState(false)
   const [showArch, setShowArch] = useState(false)
   const costs = user?.perms?.includes('costs')
   const cats = D.categories || []
-  const active = cat === '' || cat === '__none' || cats.some(c => c.name === cat) ? cat : ''
+ 
   const list = D.products.filter(p =>
-    (p.name.toLowerCase().includes(q.toLowerCase()) || (p.code || '').toLowerCase().includes(q.toLowerCase())) &&
-    (active === '' || (active === '__none' ? !p.cat : p.cat === active))
-  )
+  (p.name.toLowerCase().includes(q.toLowerCase()) || (p.code || '').toLowerCase().includes(q.toLowerCase())) &&
+  (!f.cat.length || f.cat.includes(p.cat || '__none')) &&
+  (!f.type.length || f.type.includes(kindOf(p)))
+)
 
-  const form = p => setModal({
-    title: p ? 'Edit product' : 'Add product',
+  const form = (p, kind = 'regular') => {
+  const rp = !p && kind === 'repacked'
+  setModal({
+    title: p ? 'Edit product' : rp ? 'Add repacked goods' : 'Add product',
     fields: [
-      ...(!p && costs ? [{
-        n: 'repack', v: false,
-        tabs: [
-          [false, 'Regular product', 'For items you buy and sell as they are, like a canned drink or a bag of chips.', 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8'],
-          [true, 'Repacked goods', 'For goods you buy in bulk and divide evenly into smaller packs, like a sack of rice sold per kilo.', 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],
-        ],
-      }] : []),
-      { n: 'bulk_price', l: 'Price you paid for the whole bulk (₱)', t: 'number', req: 1, show: v => v.repack },
-{ n: 'bulk_size', u: 'bulk_unit', amt: 1, l: 'Total amount in the bulk', opts: UNITS, uv: 'kg', req: 1, show: v => v.repack },
-{ n: 'divisions', l: 'How many repacks will you make?', t: 'number', req: 1, show: v => v.repack },
-      {
-        n: '_info', show: v => v.repack, note: v => {
-          const r = repack(v)
-          return r ? ['note', `Each repack: ${r.size} ${unitLabel(r.unit)}. Cost per repack: ${peso(r.cost)}. Minimum selling price: ${peso(r.min)}.`] : null
-        }
-      },
+      ...(rp ? [
+        { n: 'bulk_price', l: 'Price you paid for the whole bulk (₱)', t: 'number', req: 1 },
+        { n: 'bulk_size', u: 'bulk_unit', amt: 1, l: 'Total amount in the bulk', opts: UNITS, uv: 'kg', req: 1 },
+        { n: 'divisions', l: 'How many repacks will you make?', t: 'number', req: 1 },
+        {
+          n: '_info', note: v => {
+            const r = repack(v)
+            return r ? ['note', `Each repack: ${r.size} ${unitLabel(r.unit)}. Cost per repack: ${peso(r.cost)}. Minimum selling price: ${peso(r.min)}.`] : null
+          }
+        },
+      ] : []),
       { n: 'name', l: 'Product name', v: p?.name, req: 1 },
       { n: 'description', l: 'Description (optional)', v: p?.description },
       { n: 'code', l: 'Product code / barcode (optional)', v: p?.code },
-      { n: 'sold_by', l: 'How is it sold?', v: p?.sold_by ?? 'piece', opts: [['piece', 'By piece'], ['pack', 'By pack'], ['box', 'By box']], show: v => !v.repack },
-      { n: 'box_contains', l: 'What is inside the box?', v: p?.box_contains ?? 'piece', opts: [['piece', 'Pieces'], ['pack', 'Packs']], show: v => v.sold_by === 'box' && !v.repack },
-      {
-        n: 'pack_qty', t: 'number', v: p?.pack_qty, req: 1, show: v => v.sold_by !== 'piece' && !v.repack,
-        l: v => v.sold_by === 'pack' ? 'How many pieces in a pack?' : `How many ${v.box_contains === 'pack' ? 'packs' : 'pieces'} in a box?`
-      },
-      {
-        n: 'size_value', u: 'size_unit', amt: 1, l: 'Size per item (optional)', v: p?.size_value, uv: p?.size_unit || 'g', show: v => !v.repack,
+      ...(!rp ? [{
+        n: 'size_value', u: 'size_unit', amt: 1, l: 'Size per item (optional)', v: p?.size_value, uv: p?.size_unit || 'g',
         opts: [['mg', 'mg'], ['g', 'g'], ['kg', 'kg'], ['ml', 'ml'], ['l', 'L']]
-      },
+      }] : []),
       { n: 'cat', l: 'Category', opts: [['', 'No category'], ...cats.map(c => c.name)], v: p?.cat },
-      ...(costs ? [{ n: 'cost_price', l: 'Capital / cost per item (₱)', t: 'number', v: p?.cost_price ?? 0, req: 1, show: v => !v.repack }] : []),
+      ...(costs && !rp ? [{ n: 'cost_price', l: 'Capital / cost per item (₱)', t: 'number', v: p?.cost_price ?? 0, req: 1 }] : []),
       {
         n: 'price', l: 'Selling price (₱)', t: 'number', v: p?.price, req: 1,
-        ph: v => { const r = v.repack && repack(v); return r ? String(r.min) : '' }
+        ph: v => {
+          if (rp) { const r = repack(v); return r ? String(r.min) : '' }
+          return +v.cost_price > 0 ? String(minPrice(+v.cost_price)) : ''
+        }
       },
-      {
-        n: '_warn', show: v => v.repack, note: v => {
+      ...(!rp && costs ? [{
+        n: '_minprice', note: v => {
+          const c = +v.cost_price
+          if (!(c > 0)) return null
+          const m = minPrice(c), s = +v.price
+          if (v.price !== '' && s > 0) {
+            if (s < c) return ['bad', `Your price is below your capital. You would lose ${peso(c - s)} on every item.`]
+            if (s < m) return ['warn', `You earn only ${peso(s - c)} per item. Sell at least ${peso(m)} for a proper profit.`]
+            return ['note', `You earn ${peso(s - c)} per item.`]
+          }
+          return ['note', `Bought at ${peso(c)}? Sell it for at least ${peso(m)} to earn ${peso(m - c)} per item.`]
+        }
+      }] : []),
+      ...(rp ? [{
+        n: '_warn', note: v => {
           const r = repack(v), s = +v.price
           if (!r || v.price === '' || !s) return null
           if (s < r.min) return ['bad', `Your price is below the minimum of ${peso(r.min)}. You would lose ${peso(r.min - s)} on every repack.`]
           if (s === r.min) return ['warn', 'You would earn nothing on each repack. Add a little profit.']
           return ['note', `You earn ${peso(s - r.cost)} per repack. Selling all ${r.N} earns ${peso((s - r.cost) * r.N)}.`]
         }
-      },
+      }] : []),
       { n: 'low_stock', l: 'Warn me when stock is at or below', t: 'number', v: p?.low_stock ?? 10, req: 1 },
     ],
     save: v => {
-      const r = v.repack ? repack(v) : null
-      if (v.repack && !r) return run(() => Promise.reject(new Error('Fill in the bulk price, amount and number of repacks')), '')
+      const r = rp ? repack(v) : null
+      if (rp && !r) return run(() => Promise.reject(new Error('Fill in the bulk price, amount and number of repacks')), '')
       const body = r
         ? { ...v, sold_by: 'piece', pack_qty: '', box_contains: '', cost_price: r2(r.cost), size_value: r.size, size_unit: r.unit, is_repacked: true }
-        : { ...v, size_unit: v.size_value ? v.size_unit : '', pack_qty: v.sold_by === 'piece' ? '' : v.pack_qty, box_contains: v.sold_by === 'box' ? v.box_contains : '' }
+        : { ...v, sold_by: p?.sold_by ?? 'piece', pack_qty: p?.pack_qty ?? '', box_contains: p?.box_contains ?? '', size_unit: v.size_value ? v.size_unit : '' }
       return run(() => p ? api('/products/' + p.id, 'PUT', body) : api('/products', 'POST', body), 'Product saved')
     },
   })
+}
 
   const remove = async p => {
     if (await ask({ title: 'Delete product?', message: `“${p.name}” will be hidden. You can restore it from the Deleted list.`, confirmText: 'Delete', danger: true }))
@@ -102,25 +122,44 @@ export default function Products({ D, run, setModal, user }) {
   return (
     <>
       <h1>Products</h1><p className="sub">Add and edit what you sell. Stock is added on the Inventory page.</p>
+    {showFilter && <FilterModal count={list.length} value={f} onChange={setF} onClose={() => setShowFilter(false)}
+  sections={[
+    { key: 'cat', title: 'Category', options: [...cats.map(c => [c.name, c.name]), ['__none', 'No category']] },
+    { key: 'type', title: 'Type of product', options: TYPES },
+  ]} />}
 
-      {costs && (
-        <div className="seg" style={{ maxWidth: 380, marginBottom: 14 }}>
-          <button type="button" className={tab === 'list' ? 'on' : ''} onClick={() => setTab('list')}>All products</button>
-          <button type="button" className={tab === 'home' ? 'on' : ''} onClick={() => setTab('home')}>Add homemade</button>
+      {tab === 'home' && costs ? <>
+  <button className="btn ghost sm" style={{ marginBottom: 10 }} onClick={() => setTab('list')}>← Back to products</button>
+  <HomemadeProduct D={D} run={run} onDone={() => setTab('list')} />
+</> : <>
+  <div className="bar">
+    <input placeholder="Search products" value={q} onChange={e => setQ(e.target.value)} style={{ flex: 1, minWidth: 160 }} />
+        <button className="btn ghost" onClick={() => setShowFilter(true)}>Filter products{nFilters ? ` (${nFilters})` : ''}</button>
+    {(D.archived || []).length > 0 && (
+      <button className="btn ghost" onClick={() => setShowArch(s => !s)}>Deleted ({D.archived.length})</button>
+    )}
+    <button className="btn ghost" onClick={() => setShowCats(s => !s)}>{showCats ? 'Hide categories' : 'Categories'}</button>
+
+    <div style={{ position: 'relative' }}>
+      <button className="btn" onClick={() => setMenu(m => !m)}>Add product ▾</button>
+      {menu && (
+        <div className="card" style={{ position: 'absolute', right: 0, top: '100%', marginTop: 6, zIndex: 20, minWidth: 270, padding: 6 }}>
+          {[
+            ['regular', 'Regular product', 'Bought and sold as is, like a canned drink.', () => form(null, 'regular')],
+            ...(costs ? [
+              ['repacked', 'Repacked goods', 'Bulk goods divided into smaller packs.', () => form(null, 'repacked')],
+              ['homemade', 'Homemade product', 'Made from your own ingredients.', () => setTab('home')],
+            ] : []),
+          ].map(([k, t, d, go]) => (
+            <button key={k} className="btn ghost" style={{ display: 'block', width: '100%', textAlign: 'left', marginBottom: 2 }}
+              onClick={() => { setMenu(false); go() }}>
+              <b>{t}</b><div style={{ fontWeight: 400, fontSize: 13, color: 'var(--mute)' }}>{d}</div>
+            </button>
+          ))}
         </div>
       )}
-
-      {tab === 'home' && costs ? <HomemadeProduct D={D} run={run} onDone={() => setTab('list')} /> : <>
-        <div className="bar">
-          <input placeholder="Search products" value={q} onChange={e => setQ(e.target.value)} style={{ flex: 1, minWidth: 160 }} />
-          <SearchSelect className="bar-select" label="Filter by category" value={active} onChange={setCat}
-            options={[['', 'All categories'], ...cats.map(c => [c.name, c.name]), ['__none', 'No category']]} />
-          {(D.archived || []).length > 0 && (
-            <button className="btn ghost" onClick={() => setShowArch(s => !s)}>Deleted ({D.archived.length})</button>
-          )}
-          <button className="btn ghost" onClick={() => setShowCats(s => !s)}>{showCats ? 'Hide categories' : 'Categories'}</button>
-          <button className="btn" onClick={() => form()}>Add product</button>
-        </div>
+    </div>
+  </div>
         {showCats && <Categories D={D} run={run} setModal={setModal} />}
         {showArch && (
           <div className="card" style={{ marginBottom: 14 }}>
