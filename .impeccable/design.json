@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T17:45:54Z",
+  "title": "Design System: Sariventory",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Muted Shop Green",
+        "canonical": "#16705f",
+        "tonalRamp": ["#e8f3ee", "#16705f", "#115b4d"]
+      },
+      "neutral-bg": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#fbfcfa",
+        "tonalRamp": ["#fbfcfa", "#f3f6f2", "#e2e9e1"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Rubik",
+        "purpose": "App headings and store identity."
+      },
+      "body": {
+        "displayName": "Nunito Sans",
+        "purpose": "Forms, labels, and operational records."
+      }
+    },
+    "shadows": [
+      {
+        "name": "menu-popover",
+        "value": "0 8px 24px rgba(0, 0, 0, .14)",
+        "purpose": "Separates the floating product option list from form content."
+      }
+    ],
+    "motion": [
+      {
+        "name": "control-state",
+        "value": ".16s ease-in-out",
+        "purpose": "Subtle color, border, and focus-state transitions."
+      },
+      {
+        "name": "page-entry",
+        "value": "opacity and 4px translateY, 180ms ease-in-out",
+        "purpose": "Brief page and dialog entry without scaling or bounce."
+      },
+      {
+        "name": "sheet-entry",
+        "value": "opacity and 8px translateY, 180ms ease-in-out",
+        "purpose": "Brief mobile sheet entry."
+      }
+    ],
+    "breakpoints": [
+      { "name": "narrow", "value": "540px" },
+      { "name": "mobile", "value": "760px" },
+      { "name": "product-table", "value": "1000px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action with the semantic shop-green accent.",
+      "html": "<button class=\"ds-btn-primary\">Save</button>",
+      "css": ".ds-btn-primary { min-height: 42px; padding: 9px 16px; border: 0; border-radius: 6px; background: var(--acc); color: var(--on-acc); font: 600 14px 'Nunito Sans', sans-serif; } .ds-btn-primary:hover { background: var(--acc-hover); } .ds-btn-primary:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; box-shadow: var(--focus); }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Secondary action on a surface with a fine border.",
+      "html": "<button class=\"ds-btn-quiet\">Cancel</button>",
+      "css": ".ds-btn-quiet { min-height: 42px; padding: 9px 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); font: 600 14px 'Nunito Sans', sans-serif; } .ds-btn-quiet:hover { border-color: var(--acc); }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labeled form control for store and product records.",
+      "html": "<label class=\"ds-field\">Product name<input type=\"text\" /></label>",
+      "css": ".ds-field { color: var(--mute); font-size: 13px; } .ds-field input { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); } .ds-field input:focus { border-color: var(--acc); box-shadow: var(--focus); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Practical Counter Ledger",
+    "overview": "A practical, restrained workspace for sari-sari store owners and staff. Keep work screens direct, compact, and easy to scan, with muted shop green, flat surfaces, and thin borders.",
+    "keyCharacteristics": [
+      "Muted shop green with existing light and dark tokens",
+      "Flat surfaces separated by fine borders and whitespace",
+      "Practical controls and clear primary actions"
+    ],
+    "rules": [
+      {
+        "name": "The Existing Palette Rule",
+        "body": "Reuse current semantic color variables. Derive any tint or shade from them; add no palette colors.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ledger Rule",
+        "body": "Keep labels left-aligned and numeric values right-aligned.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do keep current CSS colors and semantic meanings.",
+      "Do use compact lists, thin borders, and whitespace.",
+      "Do keep mobile controls at least 40px tall."
+    ],
+    "donts": [
+      "Don't add gradients, glass effects, glow, or decorative blur.",
+      "Don't add new colors or emoji icons.",
+      "Don't use large rounded cards, heavy shadows, or decorative hover motion."
+    ]
+  }
+}

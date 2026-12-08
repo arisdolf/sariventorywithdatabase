@@ -34,6 +34,7 @@ class ProfileController extends Controller
             if ($isOwner) { // the owner leaving takes the whole store with them
                 $documentPaths = DB::table('store_documents')->where('store_id', $sid)->pluck('file_path')->all();
                 DB::table('store_documents')->where('store_id', $sid)->delete();
+                DB::table('payment_methods')->where('store_id', $sid)->delete();
                 DB::table('users')->where('pending_store_id', $sid)->update(['pending_store_id' => null]);
                 DB::table('orders')->where('store_id', $sid)->delete(); // order items go with them
                 DB::table('stock_movements')->where('store_id', $sid)->delete();

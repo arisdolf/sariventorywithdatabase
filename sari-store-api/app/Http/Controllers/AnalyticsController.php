@@ -38,6 +38,13 @@ class AnalyticsController extends Controller
             'age_years'  => (int) floor($start->diffInYears($now)),
         ];
 
+
+        $methodNames = ['cash' => 'Cash'] + PaymentMethodController::forStore($sid)->pluck('label', 'key')->all();
+// keep deleted methods that past sales used
+foreach (DB::table('orders')->where('store_id', $sid)->whereNotNull('payment_method')->distinct()->pluck('payment_method') as $k) {
+    $methodNames[$k] ??= ucfirst($k);
+}
+
         // ---- NEW: the filter options shown in the modal ----
         $meta['filters'] = [
             [
@@ -50,7 +57,7 @@ class AnalyticsController extends Controller
             ],
             [
                 'key'     => 'method', 'title' => 'Payment',
-                'options' => [['cash', 'Cash'], ['gcash', 'GCash'], ['maya', 'Maya'], ['other', 'Other']],
+               'options' => collect($methodNames)->map(fn ($label, $k) => [$k, $label])->values()->all(),
             ],
             [
                 'key'     => 'cashier', 'title' => 'Cashier',
@@ -110,7 +117,7 @@ class AnalyticsController extends Controller
         $cashiers = $list('cashier');
         $methods  = array_values(array_intersect(
             explode(',', (string) $r->query('method', '')),
-            ['cash', 'gcash', 'maya', 'other']
+           array_keys($methodNames)
         ));
 
         $q = DB::table('orders as o')

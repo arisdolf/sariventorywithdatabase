@@ -9,6 +9,7 @@ use App\Http\Controllers\SettingsController as Se;
 use App\Http\Controllers\StoreController as S;
 use App\Http\Controllers\StoreVerificationController as V;
 use App\Http\Controllers\TeamController as T;
+use App\Http\Controllers\PaymentMethodController as PM;
 use Illuminate\Support\Facades\Route;
 
 // Public: no token needed
@@ -37,6 +38,12 @@ Route::post('/resend-code', [AuthController::class, 'resend'])
 // Private: needs a logged-in token
 
 Route::middleware('auth:sanctum')->group(function () {
+
+
+   Route::get('/payment-methods', [PM::class, 'index']);
+Route::post('/payment-methods', [PM::class, 'store']);
+Route::put('/payment-methods/{id}', [PM::class, 'update']);
+Route::delete('/payment-methods/{id}', [PM::class, 'destroy']);
 
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/data', [S::class, 'data']);

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { Check } from 'lucide-react'
 
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
 const ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d) }
@@ -52,7 +53,7 @@ export default function FilterModal({ sections, value, onChange, count, onClose,
                                         <label key={name} className={'fm-chip' + (on ? ' on' : '')}>
                                             <input type="checkbox" checked={on}
                                                 onChange={() => onDateChange(on ? { from: '', to: '' } : { from: f, to: t })} />
-                                            <span className="fm-box" aria-hidden="true">{on ? '✓' : ''}</span>
+                                            <span className="fm-box" aria-hidden="true">{on && <Check size={14} strokeWidth={2.5} />}</span>
                                             {name}
                                         </label>
                                     )
@@ -78,7 +79,7 @@ export default function FilterModal({ sections, value, onChange, count, onClose,
                                     return (
                                         <label key={v} className={'fm-chip' + (on ? ' on' : '')}>
                                             <input type="checkbox" checked={on} onChange={() => toggle(s.key, v)} />
-                                            <span className="fm-box" aria-hidden="true">{on ? '✓' : ''}</span>
+                                            <span className="fm-box" aria-hidden="true">{on && <Check size={14} strokeWidth={2.5} />}</span>
                                             {label}
                                         </label>
                                     )

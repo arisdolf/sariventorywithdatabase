@@ -119,10 +119,11 @@ export default function Inventory({ D, run, setModal }) {
           <h3 style={{ margin: '0 0 8px' }}>{name || 'No category'} <small style={{ color: 'var(--mute)', fontWeight: 400 }}>· {list.length} product{list.length === 1 ? '' : 's'}</small></h3>
           {list.map(({ p, bs, expired, soon }) => {
             const on = !!open[p.id]
+            const detailsId = `inventory-batches-${p.id}`
             const toggle = () => setOpen({ ...open, [p.id]: !on })
             return (
               <div className="card" key={p.id} style={{ marginBottom: 8 }}>
-                <div role="button" tabIndex={0} onClick={toggle}
+                <div role="button" tabIndex={0} aria-expanded={on} aria-controls={on ? detailsId : undefined} onClick={toggle}
                   onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle() } }}
                   style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, cursor: 'pointer' }}>
                   <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
@@ -138,7 +139,7 @@ export default function Inventory({ D, run, setModal }) {
                 </div>
 
                 {on && (
-                  <div style={{ marginTop: 10, borderTop: '1px solid var(--line)', paddingTop: 10 }}>
+                  <div id={detailsId} style={{ marginTop: 10, borderTop: '1px solid var(--line)', paddingTop: 10 }}>
                     {bs.length ? (
                       <div className="tw"><table>
                         <thead><tr><th>Batch / barcode</th><th>Received as</th><th>Added</th><th>Left</th><th>Expiry</th><th></th></tr></thead>

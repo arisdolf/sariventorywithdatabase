@@ -115,7 +115,7 @@ if (waiting) return (
 )
   /* ---------- Log in ---------- */
   if (screen === 'login') return (
-  <Shell title="Welcome back" sub="Sign up to manage your store." onHome={onHome} screen={screen} onSwitch={go}>
+  <Shell title="Log in" sub="Enter your email and password." onHome={onHome} screen={screen} onSwitch={go}>
     <form onSubmit={submit}>
       {notice && <p className="auth-note">{notice}</p>}
         

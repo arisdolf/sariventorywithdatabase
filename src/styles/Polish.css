@@ -1,0 +1,206 @@
+/* Practical, flat refinements for the existing Sariventory screens. */
+:root {
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 8px;
+}
+
+main { padding: 24px clamp(16px, 3vw, 32px) }
+.page { max-width: 1120px }
+.page h1 { margin-bottom: 4px; letter-spacing: -.025em }
+.sub { margin-bottom: 18px; font-size: 14px; line-height: 1.45 }
+.dash-kicker, .lp-eyebrow, .lp-kicker { display: none }
+
+.stats { gap: 8px; margin-bottom: 18px }
+.stat { padding: 14px; border-radius: 8px; box-shadow: none }
+.grid2 { gap: 12px }
+.bar { gap: 8px; margin-bottom: 12px }
+.row { gap: 8px; margin-top: 12px }
+.dash-head { margin-bottom: 18px }
+.dash-section { margin-bottom: 20px }
+.dash-section-title { gap: 8px; margin-bottom: 8px }
+.dash-section .stats { gap: 8px }
+.dash-list-head { padding: 12px 12px 10px }
+.dash-rows { padding: 0 12px }
+.dash-row { min-height: 52px; gap: 8px }
+.dash-item-icon { border-radius: 6px }
+
+.card { padding: 12px; border-radius: 8px; box-shadow: none }
+.dash-list { padding: 0 }
+.tw { border-radius: 8px }
+th, td { padding: 9px 10px }
+input, select, textarea { border-radius: 6px }
+.btn { min-height: 42px; border-radius: 6px; box-shadow: none; filter: none; transition: background-color .16s ease-in-out, border-color .16s ease-in-out, color .16s ease-in-out }
+.btn:hover { filter: none }
+.btn:active:not(:disabled) { transform: none }
+.btn.sm { border-radius: 6px }
+[role="button"]:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; border-radius: 6px; box-shadow: var(--focus) }
+.fm-chip { border-radius: 6px }
+.login, dialog, #toast, .store-document-card, .store-verification-progress,
+.store-verification-error, .store-access-notice, .store-document-upload { border-radius: 8px }
+.login { padding: 24px }
+.login .auth-title { font-size: 22px; letter-spacing: -.025em }
+.login .auth-tabs, .login .auth-tabs::before { border-radius: 6px }
+.login .auth-tabs button { border-radius: 4px }
+.login .auth-kind-toggle::before { border-radius: 4px }
+.login .auth-password-toggle { border-radius: 4px }
+
+.sk { background: var(--panel); animation: none }
+.ov { -webkit-backdrop-filter: none; backdrop-filter: none }
+.ov dialog.fm { border-radius: 8px }
+.login .auth-content, .login .auth-kind-fields { animation: ui-enter .16s ease-in-out both }
+.an-line-path { animation: ui-fade .2s ease-in-out both; stroke-dashoffset: 0 }
+.an-line-point { animation: ui-fade .2s ease-in-out both }
+.dash-setup-banner {
+  background: var(--accbg);
+  border-radius: 8px;
+  box-shadow: none;
+  transition: border-color .16s ease-in-out, background-color .16s ease-in-out;
+}
+.dash-setup-banner:hover { transform: none; box-shadow: none; background: var(--accbg) }
+.dash-locked-tool { border-radius: 8px; transition: border-color .16s ease-in-out, background-color .16s ease-in-out }
+.dash-locked-tool:hover { transform: none; box-shadow: none }
+.store-document-upload { background: var(--surface); transition: border-color .16s ease-in-out, background-color .16s ease-in-out }
+.store-document-upload:hover { transform: none; box-shadow: none }
+.store-document-upload-icon, .store-document-upload-action { border-radius: 6px }
+
+nav.side button, .tile, .sheet-close { border-radius: 6px }
+.sheet-close { min-height: 44px; padding: 8px 12px }
+.tabbar {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px));
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: var(--surface);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.tabbar button { min-height: 48px; border-radius: 6px; transition: background-color .16s ease-in-out, color .16s ease-in-out }
+.tabbar button .ic { transition: none }
+.tabbar button.on .ic, .tabbar button:active { transform: none }
+.sheet { border-radius: 8px 8px 0 0; box-shadow: none; animation: ui-sheet-enter .18s ease-in-out both }
+.sheet-groups { display: grid; gap: 8px }
+.sheet-group + .sheet-group { border-top: 1px solid var(--line) }
+.sheet-grp { margin: 10px 4px 2px; font-size: 11px; letter-spacing: .06em }
+.tiles { display: grid; grid-template-columns: 1fr; gap: 0 }
+.tile {
+  display: flex;
+  min-height: 44px;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  text-align: left;
+  transition: background-color .16s ease-in-out, color .16s ease-in-out;
+}
+.tile .ic { width: 20px; height: 20px }
+.tile:hover, .tile:active { transform: none; background: var(--panel) }
+.tile.on, .tile[aria-current="page"] { border-color: var(--line); background: var(--accbg); color: var(--acc) }
+.tile.danger, .tile.danger .ic { color: var(--bad) }
+.tile.danger { background: transparent }
+.tile.danger:hover { background: var(--badbg) }
+.sheet-actions { margin-top: 8px; border-top: 1px solid var(--line) }
+.scrim { animation: none }
+
+.lp-wrap { padding-inline: clamp(16px, 3vw, 28px) }
+.lp-hero { padding: 44px 0 48px }
+.lp-nav {
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.lp-copy h1 { margin: 0 0 12px; font-size: clamp(30px, 3.4vw, 38px); line-height: 1.15; letter-spacing: -.035em }
+.lp-copy > p:not(.lp-reassure) { font-size: 16px; line-height: 1.55 }
+.lp-preview-wrap { animation: ui-enter .2s ease-in-out both }
+.lp-preview-note { display: none }
+.lp-mock, .lp-mock-stats > div { border-radius: 8px }
+.lp-mock-chart { background: none }
+.lp-section-heading, .lp-fit-copy { text-align: left }
+.lp-section-heading { max-width: none; margin: 0 0 20px }
+.lp-section-heading h2, .lp-fit-copy h2, .lp-final h2 {
+  font-size: clamp(22px, 2.5vw, 30px);
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+.lp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; border-top: 1px solid var(--line) }
+.lp-card {
+  min-height: 0;
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  transition: none;
+}
+.lp-card:hover { border-color: var(--line); background: transparent }
+.lp-card .lp-ic { display: none }
+.lp-card h3 { margin: 0 0 4px; font-size: 15px }
+.lp-card p { max-width: 65ch; line-height: 1.5 }
+.lp-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; border-top: 1px solid var(--line) }
+.lp-step { min-height: 0; padding: 14px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent }
+.lp-step:not(:last-child)::after { display: none }
+.lp-num { width: auto; height: auto; border: 0; border-radius: 0; background: transparent; color: var(--mute) }
+.lp-step h3 { margin: 5px 0 4px; font-size: 16px }
+.lp-step p { line-height: 1.5 }
+.lp-fit-copy { position: static; max-width: 65ch }
+.lp-final { padding: 24px; border-radius: 8px; background: var(--panel); text-align: left }
+.lp-final h2 { margin: 0 0 8px }
+.lp-final > p { margin: 0 0 16px; line-height: 1.5 }
+.lp-cta-center { justify-content: flex-start }
+.lp-cta .btn { min-height: 44px; border-radius: 6px }
+.lp-reassure > span:first-child { display: none }
+
+@keyframes ui-enter {
+  from { opacity: 0; transform: translateY(4px) }
+  to { opacity: 1; transform: translateY(0) }
+}
+@keyframes ui-fade {
+  from { opacity: 0 }
+  to { opacity: 1 }
+}
+@keyframes ui-sheet-enter {
+  from { opacity: .94; transform: translateY(8px) }
+  to { opacity: 1; transform: translateY(0) }
+}
+
+.page, .login { animation: ui-enter .18s ease-in-out both }
+.ov, .scrim { animation: ui-fade .16s ease-in-out both }
+.ov dialog, .receipt, .terms, .confirm { animation: ui-enter .18s ease-in-out both }
+.opts, #toast { animation: ui-enter .16s ease-in-out both }
+.an-bar { animation: ui-fade .2s ease-in-out both }
+
+.btn, nav.side button, .tile, .fm-chip, .card, .stat, input, select, textarea,
+.login .auth-tabs button, .login .auth-tabs::before, .login .auth-kind-toggle::before,
+.login .auth-kind-toggle button, .login .auth-password-toggle, .switch span,
+.switch span::after, .store-verification-progress-track > span {
+  transition-timing-function: ease-in-out;
+}
+
+@media (max-width: 760px) {
+  main { padding: 20px 16px }
+  .dash-head { gap: 12px; flex-wrap: wrap }
+  .dash-head > .btn { min-height: 44px }
+  .tabbar button { min-width: 48px }
+  .sheet { max-height: 85vh; overflow-y: auto; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)) }
+  .lp-hero { padding: 36px 0 }
+  .lp-hero-in { gap: 24px }
+  .lp-final { padding: 20px 16px }
+  .lp-cta { gap: 8px }
+  .lp-steps { grid-template-columns: 1fr }
+}
+
+@media (max-width: 540px) {
+  .lp-grid { grid-template-columns: 1fr }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-skip { transition: none }
+}

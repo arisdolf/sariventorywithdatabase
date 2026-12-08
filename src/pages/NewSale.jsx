@@ -1,12 +1,11 @@
 import { useState, useRef } from 'react'
 import Empty from '../components/Empty'
 import Receipt from '../components/Receipt'
+import { Modal, usePaymentMethods } from '../components/PaymentMethods'
 import { api } from '../services/api'
 import { peso } from '../utils/format'
 
-const METHODS = [['cash', 'Cash'], ['gcash', 'GCash'], ['maya', 'Maya'], ['other', 'Other']]
-
-export default function NewSale({ D, run, toast, cart, setCart, user }) {
+export default function NewSale({ D, run, toast, cart, setCart, user, setView }) {
   const [sel, setSel] = useState('')
   const [sq, setSq] = useState('')
   const [saving, setSaving] = useState(false)
@@ -16,6 +15,16 @@ export default function NewSale({ D, run, toast, cart, setCart, user }) {
   const [method, setMethod] = useState('cash')
   const [paid, setPaid] = useState('')
   const [receipt, setReceipt] = useState(null)
+  const [methods, , loaded] = usePaymentMethods(toast)
+  const [flash, setFlash] = useState(false)
+  const canEdit = (user?.perms || []).includes('team')
+  const current = methods.find(m => m.key === method)
+
+  // Open Settings, then scroll to the Payment methods section
+  const goToPayments = () => {
+    setView('settings')
+    setTimeout(() => document.getElementById('payment-methods')?.scrollIntoView({ block: 'start' }), 60)
+  }
 
   const pick = D.products.filter(p => p.qty > 0 &&
     (p.name + ' ' + (p.code || '')).toLowerCase().includes((sel ? '' : sq).trim().toLowerCase()))
@@ -39,6 +48,7 @@ export default function NewSale({ D, run, toast, cart, setCart, user }) {
 
   const checkout = async () => {
     if (lock.current) return
+    if (method !== 'cash' && !current) return toast('Pick a payment method')
     if (method === 'cash' && (paid === '' || Math.round(+paid * 100) < Math.round(cartTotal * 100))) {
       return toast('Cash received is less than the total')
     }
@@ -98,14 +108,19 @@ export default function NewSale({ D, run, toast, cart, setCart, user }) {
 
       <div className="tot">Total: {peso(cartTotal)}</div>
 
+      {canEdit && loaded && methods.length === 0 && (
+        <button type="button" className="btn ghost" style={{ display: 'block', marginBottom: 14 }} onClick={goToPayments}>Add payment method</button>
+      )}
+
       {cart.length > 0 && (
         <div className="card" style={{ marginBottom: 14, maxWidth: 520 }}>
           <h3>Payment</h3>
-          <div className="bar" style={{ marginBottom: 10 }}>
-            {METHODS.map(([k, label]) => (
-              <button key={k} type="button" className={'btn sm ' + (method === k ? '' : 'ghost')} onClick={() => setMethod(k)}>{label}</button>
+          <div className="bar" style={{ marginBottom: 10, flexWrap: 'wrap' }}>
+            {[{ key: 'cash', label: 'Cash' }, ...methods].map(m => (
+              <button key={m.key} type="button" className={'btn sm ' + (method === m.key ? '' : 'ghost')} onClick={() => setMethod(m.key)}>{m.label}</button>
             ))}
           </div>
+          {current?.qr && <button type="button" className="btn" onClick={() => setFlash(true)}>Flash QR code</button>}
           {method === 'cash' && <>
             <label>Cash received (₱)</label>
             <div className="bar" style={{ marginBottom: 6 }}>
@@ -123,6 +138,10 @@ export default function NewSale({ D, run, toast, cart, setCart, user }) {
       )}
 
       <button className="btn" disabled={!cart.length || saving} onClick={checkout}>{saving ? 'Saving…' : 'Complete sale'}</button>
+      {flash && current?.qr && <Modal onClose={() => setFlash(false)}>
+        <h2 style={{ textAlign: 'center', marginTop: 0 }}>{current.label}: {peso(cartTotal)}</h2>
+        <img src={current.qr} alt={`${current.label} QR code`} style={{ display: 'block', width: '100%', maxHeight: '65dvh', objectFit: 'contain', background: '#fff' }} />
+      </Modal>}
       {receipt && <Receipt r={receipt} onClose={() => setReceipt(null)} />}
     </>
   )

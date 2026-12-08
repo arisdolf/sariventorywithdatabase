@@ -152,7 +152,9 @@ export default function App() {
   }
 
     const shared = { D, run, toast, setModal, user: me, onLogout: logout, setView }
+    
   const busy = !verificationRequired && loading && ['dash', 'prod', 'inv', 'sale', 'stock', 'sup'].includes(page)
+  
   return (
 
     <>

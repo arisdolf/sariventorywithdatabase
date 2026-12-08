@@ -422,7 +422,9 @@ WHERE p.is_active = 1 AND p.store_id = ? ORDER BY p.name", [$sid]);
             'items' => 'required|array|min:1',
             'items.*.id' => 'required|integer',
             'items.*.qty' => 'required|integer|min:1',
-            'method' => 'required|in:cash,gcash,maya,other',
+           'method' => ['required', \Illuminate\Validation\Rule::in(
+    PaymentMethodController::forStore($sid)->pluck('key')->push('cash')->all()
+)],
             'amount_paid' => 'nullable|numeric|min:0',
         ]);
 

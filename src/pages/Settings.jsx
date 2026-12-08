@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api } from '../services/api'
 import { ask, show, supported } from '../utils/notify'
+import { PaymentManager, usePaymentMethods } from '../components/PaymentMethods'
 
 const RESETS = [
   ['daily', 'Every day', 'Starts again at #1 each morning. Best for busy stores.'],
@@ -22,7 +23,7 @@ const Section = ({ title, sub, children }) => (
   </section>
 )
 
-export default function Settings({ user, run, toast, setView, verificationRequired = false, onOpenRequirements = () => {} }) {
+export default function Settings({ user, run, toast, setView, verificationRequired = false, onOpenRequirements = () => { } }) {
   const perms = user?.perms || []
   const isOwner = perms.includes('team')
 
@@ -31,7 +32,7 @@ export default function Settings({ user, run, toast, setView, verificationRequir
   const [dp, setDp] = useState('')
   const [dc, setDc] = useState('')
   const perm = supported() ? Notification.permission : 'unsupported'
-
+  const [methods, setMethods] = usePaymentMethods(toast)
   const saveReset = e => { e.preventDefault(); run(() => api('/settings/orders', 'PUT', { reset }), 'Order numbering saved') }
   const openReport = view => {
     if (verificationRequired) return onOpenRequirements()
@@ -81,7 +82,13 @@ export default function Settings({ user, run, toast, setView, verificationRequir
             : <p style={{ color: 'var(--mute)', margin: '8px 0 0' }}>Only the store owner can change this.</p>}
         </form>
       </Section>
-
+      <div id="payment-methods">
+        <Section title="Payment methods" sub="Add a QR code picture so customers can scan it at checkout.">
+          <div className="card" style={{ maxWidth: 520 }}>
+            <PaymentManager list={methods} setList={setMethods} run={run} toast={toast} canEdit={isOwner} />
+          </div>
+        </Section>
+      </div>
       <Section title="Notifications">
         <div className="card" style={{ maxWidth: 520 }}>
           <div className="row2" style={{ borderTop: 0, paddingTop: 0 }}>
@@ -103,12 +110,12 @@ export default function Settings({ user, run, toast, setView, verificationRequir
           <p style={{ color: 'var(--mute)', margin: '14px 0 0', fontSize: 13 }}>
             {perm === 'denied' ? 'Your browser is blocking notifications for this site. Allow them in the site settings.'
               : perm === 'unsupported' ? 'This browser does not support notifications.'
-              : 'You are notified about what other people do. These show while the app is open in your browser, including in the background.'}
+                : 'You are notified about what other people do. These show while the app is open in your browser, including in the background.'}
           </p>
         </div>
       </Section>
 
-            {(perms.includes('analytics') || perms.includes('activity')) && (
+      {(perms.includes('analytics') || perms.includes('activity')) && (
         <Section title="Reports and history">
           <div className="go-list">
             {perms.includes('analytics') && (

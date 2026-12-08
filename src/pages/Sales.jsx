@@ -31,9 +31,13 @@ if (!list) return <PageSkeleton page="sales" />
       {list.length ? list.map(s => {
         const voided = s.status === 'cancelled'
         const profit = s.items.reduce((a, i) => a + (i.price - (i.cost ?? 0)) * i.qty, 0)
+        const detailsId = `sale-details-${s.id}`
+        const expanded = open === s.id
         return (
           <div className="card" key={s.id} style={{ marginBottom: 10, opacity: voided ? 0.6 : 1 }}>
-            <div style={{ ...row, cursor: 'pointer', alignItems: 'center' }} onClick={() => setOpen(open === s.id ? null : s.id)}>
+            <div role="button" tabIndex={0} aria-expanded={expanded} aria-controls={expanded ? detailsId : undefined}
+              style={{ ...row, cursor: 'pointer', alignItems: 'center' }} onClick={() => setOpen(expanded ? null : s.id)}
+              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(expanded ? null : s.id) } }}>
               <div>
                 <b>Sale #{s.no ?? s.id}</b>{' '}
                 {voided && <span className="pill low out">Voided</span>}
@@ -41,7 +45,7 @@ if (!list) return <PageSkeleton page="sales" />
               </div>
               <b style={{ textDecoration: voided ? 'line-through' : 'none' }}>{peso(s.total)}</b>
             </div>
-            {open === s.id && <div style={{ marginTop: 10, borderTop: '1px solid var(--line)', paddingTop: 8 }}>
+            {expanded && <div id={detailsId} style={{ marginTop: 10, borderTop: '1px solid var(--line)', paddingTop: 8 }}>
               {s.items.map((i, k) => (
                 <div key={k} style={row}><span>{i.qty} × {i.name}</span><span>{peso(i.price * i.qty)}</span></div>
               ))}
